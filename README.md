@@ -113,3 +113,19 @@ Internet ──(:80)──► [alb-sg] ALB ──(:8000)──► [ecs-sg] ECS T
 - Provisioned the AWS runtime stack: VPC Security Groups (`alb-sg`, `ecs-sg`, `rds-sg`), private Amazon RDS PostgreSQL, Secrets Manager secret, IAM roles, ALB + Target Group, and two ECS Fargate services.
 - Enabled automated zero-downtime ECS rolling deployments from GitHub Actions on every push to `main`.
 - Configured CloudWatch Log Groups, CloudWatch Alarms, and SNS email alerting.
+
+---
+
+## 8. Deployment Screenshots
+
+### ECS Cluster & Running Services (`monitoring-cluster`)
+![ECS Clusters and Services](Screenshots/ECS%20clusters%20and%20services.png)
+
+### Live API via Application Load Balancer (`monitoring-alb`)
+![ALB FastAPI Page](Screenshots/ALB%20Fast%20api%20page.png)
+
+### GitHub OIDC Role & IAM Permissions
+![GitHub OIDC Permissions in IAM](Screenshots/Github%20%20OIDC%20permissions%20in%20IAM.png)
+
+### CloudWatch Alarms
+![CloudWatch Alarms](Screenshots/CloudWatch%20alarms.png)
