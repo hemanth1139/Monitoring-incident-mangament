@@ -92,12 +92,10 @@ jobs:
           API_FAMILY: ${{ vars.ECS_API_TASK_FAMILY || 'monitoring-api' }}
           WORKER_FAMILY: ${{ vars.ECS_WORKER_TASK_FAMILY || 'monitoring-worker' }}
         run: |
-          aws ecs describe-task-definition --task-definition "$API_FAMILY" --query taskDefinition \
-            | jq 'del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .placementConstraints, .compatibilities, .registeredAt, .registeredBy)' \
-            > api-task-def.json
-          aws ecs describe-task-definition --task-definition "$WORKER_FAMILY" --query taskDefinition \
-            | jq 'del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .placementConstraints, .compatibilities, .registeredAt, .registeredBy)' \
-            > worker-task-def.json
+          API_JSON=$(aws ecs describe-task-definition --task-definition "$API_FAMILY" --query taskDefinition --output json)
+          echo "$API_JSON" | jq -e 'del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .placementConstraints, .compatibilities, .registeredAt, .registeredBy)' > api-task-def.json
+          WORKER_JSON=$(aws ecs describe-task-definition --task-definition "$WORKER_FAMILY" --query taskDefinition --output json)
+          echo "$WORKER_JSON" | jq -e 'del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .placementConstraints, .compatibilities, .registeredAt, .registeredBy)' > worker-task-def.json
 
       - name: Render API task definition
         id: render-api-task
