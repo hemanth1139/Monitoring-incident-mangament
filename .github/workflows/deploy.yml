@@ -79,9 +79,54 @@ jobs:
           severity: CRITICAL,HIGH
 
       - name: Push image to Amazon ECR
+        id: push-image
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY || 'monitoring-platform' }}
           IMAGE_TAG: ${{ github.sha }}
         run: |
           docker push "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+
+      - name: Download current ECS task definitions
+        env:
+          API_FAMILY: ${{ vars.ECS_API_TASK_FAMILY || 'monitoring-api' }}
+          WORKER_FAMILY: ${{ vars.ECS_WORKER_TASK_FAMILY || 'monitoring-worker' }}
+        run: |
+          aws ecs describe-task-definition --task-definition "$API_FAMILY" --query taskDefinition \
+            | jq 'del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .placementConstraints, .compatibilities, .registeredAt, .registeredBy)' \
+            > api-task-def.json
+          aws ecs describe-task-definition --task-definition "$WORKER_FAMILY" --query taskDefinition \
+            | jq 'del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .placementConstraints, .compatibilities, .registeredAt, .registeredBy)' \
+            > worker-task-def.json
+
+      - name: Render API task definition
+        id: render-api-task
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: api-task-def.json
+          container-name: monitoring-api
+          image: ${{ steps.login-ecr.outputs.registry }}/${{ vars.ECR_REPOSITORY || 'monitoring-platform' }}:${{ github.sha }}
+
+      - name: Deploy API service to ECS
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render-api-task.outputs.task-definition }}
+          service: ${{ vars.ECS_API_SERVICE || 'monitoring-api-service' }}
+          cluster: ${{ vars.ECS_CLUSTER || 'monitoring-cluster' }}
+          wait-for-service-stability: true
+
+      - name: Render Worker task definition
+        id: render-worker-task
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: worker-task-def.json
+          container-name: monitoring-worker
+          image: ${{ steps.login-ecr.outputs.registry }}/${{ vars.ECR_REPOSITORY || 'monitoring-platform' }}:${{ github.sha }}
+
+      - name: Deploy Worker service to ECS
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render-worker-task.outputs.task-definition }}
+          service: ${{ vars.ECS_WORKER_SERVICE || 'monitoring-worker-service' }}
+          cluster: ${{ vars.ECS_CLUSTER || 'monitoring-cluster' }}
+          wait-for-service-stability: true
